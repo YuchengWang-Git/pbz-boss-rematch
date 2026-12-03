@@ -67,7 +67,7 @@
 2. **完全退出游戏**：切档与还原前请确保《影之刃零》已退出到桌面。
 
 ### 4 步开打
-1. **下载完整整合包**：前往本仓库右侧 **[Releases](../../releases)** 页面，下载最新的 **`PBZ-Boss-Rematch-v1.0.0-Windows.zip`**（约 27 MB，内置全部 72 份脱敏满级存档），解压到任意英文或中文文件夹（建议避开 `C:\Program Files` 等受保护目录）。
+1. **下载完整整合包**：前往本仓库右侧 **https://github.com/YuchengWang-Git/pbz-boss-rematch/releases** 页面，下载最新的 **`PBZ-Boss-Rematch-v1.0.0-Windows.zip`**（约 29 MB，内置全部 72 份脱敏满级存档），解压到任意英文或中文文件夹（建议避开 `C:\Program Files` 等受保护目录）。
    > *注意：如果直接 `git clone` 或点击绿色的 `Download ZIP` 下载源码，里面不含二进制 `.sav` 存档包，需从 Releases 下载整合包，或按 `stitcher/README.md` 自行生成。*
 2. **启动管家**：双击根目录下的 **`启动_影之刃零Boss再战管家.vbs`**（无黑框原生窗口；若被杀软拦截可改点 **`启动_影之刃零Boss再战管家.bat`**）。
    - 打开后会自动定位你的《影之刃零》存档路径并**自动备份你的原版存档**。如未自动找到，点击右上角 **「📁 选择存档目录」** 手动定位到 `PBZ\ProjectPBZ\Saved\SaveGames\Steam\<你的17位SteamID>\`。
