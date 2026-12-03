@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>影之刃零 · Boss 再战管家 (开源绿色版)</title>
+<style>
+  :root {
+    --bg: #0b0d11;
+    --bg-elev: #12161e;
+    --bg-card: #161b24;
+    --bg-card-hover: #1c222e;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(212, 168, 83, 0.38);
+    --text: #eceef2;
+    --text-dim: #9aa3b2;
+    --text-muted: #687283;
+    --crimson: #c9363a;
+    --crimson-hover: #df4348;
+    --crimson-glow: rgba(201, 54, 58, 0.24);
+    --gold: #d4a853;
+    --gold-dim: rgba(212, 168, 83, 0.16);
+    --green: #2fb36d;
+    --green-dim: rgba(47, 179, 109, 0.16);
+    --amber: #e29b38;
+    --amber-dim: rgba(226, 155, 56, 0.16);
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    background:
+      radial-gradient(ellipse 80% 50% at 15% -10%, rgba(201, 54, 58, 0.14), transparent 60%),
+      radial-gradient(ellipse 60% 45% at 90% 0%, rgba(212, 168, 83, 0.08), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(11, 13, 17, 0.88);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 38px; height: 38px; border-radius: 9px;
+    background: linear-gradient(145deg, #c9363a, #7d181c);
+    display: grid; place-items: center;
+    font-size: 19px; font-weight: 800; color: #fff;
+    box-shadow: 0 4px 16px var(--crimson-glow);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+  .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.4px; }
+  .brand p { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    border: 1px solid transparent;
+  }
+  .status-pill.safe { background: var(--green-dim); color: #5ee198; border-color: rgba(47, 179, 109, 0.3); }
+  .status-pill.danger {
+    background: rgba(201, 54, 58, 0.22); color: #ff7a7e; border-color: rgba(201, 54, 58, 0.5);
+    animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(201, 54, 58, 0.4); }
+    50% { box-shadow: 0 0 0 6px rgba(201, 54, 58, 0); }
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+  button { font-family: inherit; cursor: pointer; border: none; transition: all 0.15s ease; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
+  }
+  .btn:hover:not(:disabled) { background: var(--bg-card-hover); border-color: rgba(255, 255, 255, 0.18); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--crimson), #a32327);
+    color: #fff; border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 3px 12px var(--crimson-glow);
+  }
+  .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, var(--crimson-hover), #b8292e); transform: translateY(-1px); }
+  .btn-gold { background: var(--gold-dim); color: var(--gold); border-color: rgba(212, 168, 83, 0.35); }
+  .btn-gold:hover:not(:disabled) { background: rgba(212, 168, 83, 0.25); }
+
+  main {
+    padding: 16px 24px 28px;
+    max-width: 1400px; width: 100%; margin: 0 auto; flex: 1;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+
+  .alert {
+    padding: 12px 16px; border-radius: 8px; font-size: 13px; line-height: 1.5;
+    background: var(--amber-dim); border: 1px solid rgba(226, 155, 56, 0.45); color: #ffd79a;
+    display: none;
+  }
+  .alert.show { display: block; }
+
+  .target-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 10px 15px; border-radius: 8px;
+    background: var(--bg-elev); border: 1px solid var(--border); font-size: 12px; color: var(--text-dim);
+  }
+  .target-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .target-bar select {
+    background: var(--bg-card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 10px; font-size: 12px; font-family: inherit;
+  }
+  .path-code {
+    font-family: Consolas, monospace; font-size: 11.5px; color: var(--text-muted);
+    background: rgba(255,255,255,0.04); padding: 3px 8px; border-radius: 5px;
+    user-select: text;
+  }
+
+  .hero {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding: 16px 20px; border-radius: var(--radius);
+    background: linear-gradient(135deg, rgba(22, 27, 36, 0.96), rgba(31, 20, 24, 0.78));
+    border: 1px solid var(--border-strong);
+  }
+  .hero-left { display: flex; flex-direction: column; gap: 6px; }
+  .hero-kicker { font-size: 12px; color: var(--gold); font-weight: 600; letter-spacing: 0.4px; }
+  .hero-title { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .hero-meta { font-size: 12px; color: var(--text-dim); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 5px; font-size: 11px; font-weight: 600; }
+  .badge-gold { background: var(--gold-dim); color: var(--gold); }
+  .badge-green { background: var(--green-dim); color: #5ee198; }
+  .badge-amber { background: var(--amber-dim); color: #f6ba63; }
+  .badge-dim { background: rgba(255,255,255,0.06); color: var(--text-dim); }
+  .badge-cutscene { background: rgba(114, 152, 255, 0.14); color: #95b6ff; }
+
+  .toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .search-box { flex: 1; min-width: 240px; position: relative; }
+  .search-box input {
+    width: 100%; padding: 9px 14px 9px 36px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg-elev); color: var(--text);
+    font-size: 13px; font-family: inherit; outline: none;
+  }
+  .search-box input:focus { border-color: var(--gold); }
+  .search-box span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+  .segmented {
+    display: inline-flex; background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: 8px; padding: 3px; gap: 2px;
+  }
+  .segmented button {
+    padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
+    background: transparent; color: var(--text-dim);
+  }
+  .segmented button.active { background: var(--bg-card-hover); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+
+  .regions { display: flex; gap: 7px; flex-wrap: wrap; }
+  .chip {
+    padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: var(--bg-elev); color: var(--text-dim); border: 1px solid var(--border);
+  }
+  .chip:hover { color: var(--text); border-color: rgba(255,255,255,0.18); }
+  .chip.active { background: var(--crimson); color: #fff; border-color: var(--crimson); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 15px; display: flex; flex-direction: column; gap: 10px;
+    transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  }
+  .card:hover { background: var(--bg-card-hover); border-color: rgba(255, 255, 255, 0.16); transform: translateY(-1px); }
+  .card.is-active {
+    border-color: var(--crimson);
+    box-shadow: 0 0 0 1px rgba(201, 54, 58, 0.45), 0 6px 20px rgba(201, 54, 58, 0.14);
+  }
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .card-idx { font-size: 11px; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .card-title { font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--text); margin-top: 2px; }
+  .fav-btn { background: transparent; font-size: 17px; line-height: 1; padding: 2px 4px; color: var(--text-muted); opacity: 0.65; }
+  .fav-btn:hover { opacity: 1; transform: scale(1.15); }
+  .fav-btn.on { color: #f5c344; opacity: 1; }
+  .card-tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .card-en { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card-foot { margin-top: auto; padding-top: 4px; }
+  .card-foot .btn { width: 100%; justify-content: center; padding: 7px 12px; font-size: 12.5px; }
+
+  .log-bar {
+    margin-top: 8px; padding: 10px 14px; border-radius: 8px;
+    background: var(--bg-elev); border: 1px solid var(--border);
+    font-size: 12px; color: var(--text-dim);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .log-time { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #1b2230; color: #fff; padding: 11px 18px; border-radius: 9px;
+    font-size: 13px; font-weight: 600; border: 1px solid rgba(255,255,255,0.16);
+    box-shadow: 0 10px 32px rgba(0,0,0,0.55); opacity: 0; pointer-events: none;
+    transition: all 0.22s ease; z-index: 99; max-width: 90vw;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.err { background: #3d1518; border-color: rgba(255, 100, 100, 0.5); color: #ffd3d3; }
+  #toast.ok { background: #132d21; border-color: rgba(47, 179, 109, 0.5); color: #b7f5d2; }
+  .empty { grid-column: 1 / -1; text-align: center; padding: 48px 16px; color: var(--text-muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-mark">刃</div>
+    <div>
+      <h1>影之刃零 · Boss 再战管家</h1>
+      <p>全武器/影之武装 30 级满铸魂 · 全饰品/药品满级 · 二周目逆天者 · 脱敏防跳成就</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="gamePill" class="status-pill safe"><span class="dot"></span><span>检测中…</span></div>
+    <button class="btn btn-gold" id="restoreBtn" onclick="restoreOriginal()">🛡️ 恢复原版存档</button>
+    <button class="btn" onclick="browseDir()" title="手动指定 SteamID 存档文件夹">📁 选择存档目录</button>
+    <button class="btn" onclick="openDir('live')" title="在资源管理器中打开游戏存档目录">📂 存档目录</button>
+    <button class="btn" onclick="openDir('backup')" title="打开自动备份目录">🗄️ 备份</button>
+  </div>
+</header>
+
+<main>
+  <div id="packAlert" class="alert">
+    ⚠️ 当前目录下未检测到 <code>boss_pack\cycle1_diff3\</code> 预制存档文件。如果你是从 GitHub 源码仓库直接克隆的，请前往 <b>GitHub Releases</b> 下载含存档包的完整整合压缩包，或参考 <code>stitcher/README.md</code> 用自己的存档生成！
+  </div>
+
+  <div id="cloudTip" class="target-bar">
+    <div class="target-left">
+      <span>🎯 目标存档：</span>
+      <select id="accountSelect" onchange="onSelectDir()" style="display:none"></select>
+      <span id="pathDisplay" class="path-code">正在自动定位本机《影之刃零》存档…</span>
+    </div>
+    <div style="color:var(--amber)">⚠️ 使用前请先在 Steam 属性中暂时关闭「云存档同步」，切档时请先退出游戏至桌面</div>
+  </div>
+
+  <section class="hero">
+    <div class="hero-left">
+      <div class="hero-kicker" id="heroKicker">当前游戏存档状态</div>
+      <div class="hero-title" id="heroTitle">正在读取本地存档状态…</div>
+      <div class="hero-meta" id="heroMeta">首次检测到原版存档时将自动完成 SHA-256 安全备份</div>
+    </div>
+    <div class="hero-actions">
+      <button class="btn btn-primary" id="resetBtn" onclick="resetCurrent()" disabled>🔄 一键重置当前 Boss 回门前</button>
+    </div>
+  </section>
+
+  <section class="toolbar">
+    <div class="search-box">
+      <span>🔍</span>
+      <input id="searchInput" type="text" placeholder="搜索 Boss 中文名、区域、铃铛位置或英文名（如：花千笑、白赤练、左殇、舞狮、七星、荒行子）…" oninput="renderGrid()" />
+    </div>
+    <div class="segmented" id="modeFilter">
+      <button class="active" data-mode="boss" onclick="setMode('boss')">⚔️ 全部 Boss (<span id="cntBoss">0</span>)</button>
+      <button data-mode="fav" onclick="setMode('fav')">⭐ 收藏 (<span id="cntFav">0</span>)</button>
+      <button data-mode="all" onclick="setMode('all')">📜 含剧情节点 (<span id="cntAll">0</span>)</button>
+    </div>
+  </section>
+
+  <section class="regions" id="regionChips"></section>
+  <section class="grid" id="bossGrid"></section>
+
+  <footer class="log-bar">
+    <div id="logLatest">就绪 · 切档前请先完全退出游戏至桌面</div>
+    <div style="color:var(--text-muted)">提示：切档成功后启动游戏直接点「继续游戏」即入战；关闭本窗口后后台自动退出</div>
+  </footer>
+</main>
+
+<div id="toast"></div>
+
+<script>
+const asArr = v => Array.isArray(v) ? v : (v ? [v] : []);
+let appState = null;
+let filterMode = 'boss';
+let selectedRegion = '全部';
+let busy = false;
+let toastTimer = null;
+
+function showToast(msg, type = 'ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, 3800);
+}
+
+async function api(path, body = null) {
+  const opts = body !== null
+    ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+    : { method: 'GET' };
+  const res = await fetch(path, opts);
+  const data = await res.json();
+  if (!res.ok || data.ok === false) throw new Error(data.error || '操作失败');
+  return data;
+}
+
+function setMode(mode) {
+  filterMode = mode;
+  document.querySelectorAll('#modeFilter button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  renderGrid();
+}
+
+function setRegion(r) {
+  selectedRegion = r;
+  renderRegions();
+  renderGrid();
+}
+
+function renderAll() {
+  if (!appState) return;
+  const { game_running, pack_available, active, manifest, prefs, backup_ok, live_mtime, selected_dir } = appState;
+  const targets = asArr(appState.targets);
+  const blocked = game_running || !selected_dir || !pack_available;
+
+  document.getElementById('packAlert').classList.toggle('show', !pack_available);
+
+  // Target account selector
+  const accSel = document.getElementById('accountSelect');
+  const pathDisp = document.getElementById('pathDisplay');
+  if (targets.length > 1) {
+    accSel.style.display = 'inline-block';
+    accSel.innerHTML = targets.map(t => `<option value="${t.dir}" ${t.dir === selected_dir ? 'selected' : ''}>${t.label}</option>`).join('');
+  } else {
+    accSel.style.display = 'none';
+  }
+  pathDisp.textContent = selected_dir || '未自动找到 PBZSaveGame.sav，请点右上角「选择存档目录」手动指定';
+
+  // Game running pill
+  const pill = document.getElementById('gamePill');
+  if (game_running) {
+    pill.className = 'status-pill danger';
+    pill.innerHTML = '<span class="dot"></span><span>游戏运行中 · 请退出至桌面再切档</span>';
+  } else {
+    pill.className = 'status-pill safe';
+    pill.innerHTML = '<span class="dot"></span><span>游戏未运行 · 可安全切档</span>';
+  }
+
+  document.getElementById('restoreBtn').disabled = busy || game_running || !backup_ok;
+
+  // Hero Banner
+  const kicker = document.getElementById('heroKicker');
+  const title = document.getElementById('heroTitle');
+  const meta = document.getElementById('heroMeta');
+  const resetBtn = document.getElementById('resetBtn');
+  const diffLabel = manifest.difficulty_label || '二周目 · 逆天者';
+
+  if (active.kind === 'missing') {
+    kicker.textContent = '⚠️ 尚未定位游戏存档';
+    title.innerHTML = '未找到 PBZSaveGame.sav <span class="badge badge-amber">请手动指定目录</span>';
+    meta.textContent = '请点击右上角「选择存档目录」，定位到 PBZ\\ProjectPBZ\\Saved\\SaveGames\\Steam\\<你的SteamID>\\';
+    resetBtn.disabled = true;
+  } else if (active.kind === 'original') {
+    kicker.textContent = '🛡️ 当前游戏存档 · 原版安全态';
+    title.innerHTML = '我的原版存档 <span class="badge badge-green">已自动安全备份 · 100% 一致</span>';
+    meta.textContent = `存档修改时间：${live_mtime} ｜ 随时点击下方任意 Boss 卡片切入再战`;
+    resetBtn.disabled = true;
+  } else if (active.kind === 'boss_pristine') {
+    kicker.textContent = `⚔️ 当前激活 Boss · ${active.region}`;
+    title.innerHTML = `${active.name_zh} <span class="badge badge-gold">${diffLabel}</span> <span class="badge badge-green">纯净初见门前</span>`;
+    meta.textContent = `已就绪！启动《影之刃零》主菜单直接点「继续游戏」即可开打`;
+    resetBtn.disabled = busy || blocked;
+  } else if (active.kind === 'boss_dirty') {
+    kicker.textContent = `⚔️ 当前挑战中 · ${active.region}`;
+    title.innerHTML = `${active.name_zh} <span class="badge badge-gold">${diffLabel}</span> <span class="badge badge-amber">存档已变动（已战斗/推进）</span>`;
+    meta.textContent = `上次写入时间：${live_mtime} ｜ 打完或想重看开场动画，退回桌面后点右侧按钮一键回门前`;
+    resetBtn.disabled = busy || blocked;
+  } else {
+    kicker.textContent = '📁 当前本地存档';
+    title.innerHTML = '当前存档已就绪 <span class="badge badge-dim">' + (backup_ok ? '原档已安全备份' : '首次切档时将自动备份') + '</span>';
+    meta.textContent = `存档修改时间：${live_mtime} ｜ 选择下方任意 Boss 即可切入`;
+    resetBtn.disabled = true;
+  }
+
+  const favSet = new Set(asArr(prefs.favorites));
+  document.getElementById('cntBoss').textContent = manifest.boss_count;
+  document.getElementById('cntAll').textContent = manifest.total;
+  document.getElementById('cntFav').textContent = favSet.size;
+
+  const logs = asArr(prefs.logs);
+  if (logs.length > 0 && logs[0] && logs[0].message) {
+    document.getElementById('logLatest').innerHTML = `<span class="log-time">[${logs[0].time}]</span> <span>${logs[0].message}</span>`;
+  }
+
+  renderRegions();
+  renderGrid();
+}
+
+function renderRegions() {
+  const items = asArr(appState.manifest.items);
+  const order = ['全部', '悲泣溪谷', '血色森林', '陆家村', '庞镇', '庞镇·后街', '梅谷湖', '梅谷湖·雪山', '正道大营', '枷笼山', '戏梦山庄', '断魂山'];
+  const present = new Set(items.map(i => i.region));
+  const regions = order.filter(r => r === '全部' || present.has(r));
+  document.getElementById('regionChips').innerHTML = regions.map(r =>
+    `<button class="chip ${selectedRegion === r ? 'active' : ''}" onclick="setRegion('${r}')">${r}</button>`
+  ).join('');
+}
+
+function renderGrid() {
+  if (!appState) return;
+  const { game_running, pack_available, active, manifest, prefs, selected_dir } = appState;
+  const blocked = game_running || !selected_dir || !pack_available;
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const favSet = new Set(asArr(prefs.favorites));
+  const items = asArr(manifest.items);
+
+  const list = items.filter(it => {
+    if (filterMode === 'boss' && !it.is_boss) return false;
+    if (filterMode === 'fav' && !favSet.has(it.id)) return false;
+    if (selectedRegion !== '全部' && it.region !== selectedRegion) return false;
+    if (q) {
+      const hay = `${it.id} ${it.name_zh} ${it.name_en} ${it.region} ${it.subtitle}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const grid = document.getElementById('bossGrid');
+  if (!list.length) {
+    grid.innerHTML = '<div class="empty">没有匹配的 Boss 或节点，换个关键词或区域试试～</div>';
+    return;
+  }
+
+  grid.innerHTML = list.map(it => {
+    const isFav = favSet.has(it.id);
+    const isActive = (active.kind === 'boss_pristine' || active.kind === 'boss_dirty') && active.id === it.id;
+    const isPristine = active.kind === 'boss_pristine' && active.id === it.id;
+    const btnText = isPristine ? '✅ 当前已就绪（直接进游戏）' : (isActive ? '🔄 重置回纯净门前' : '⚔️ 切换至此 Boss');
+    const btnClass = isPristine ? 'btn' : 'btn btn-primary';
+    return `
+      <div class="card ${isActive ? 'is-active' : ''}">
+        <div class="card-top">
+          <div>
+            <div class="card-idx">#${it.id} · ${it.region}</div>
+            <div class="card-title">${it.name_zh}</div>
+          </div>
+          <button class="fav-btn ${isFav ? 'on' : ''}" onclick="toggleFav('${it.id}')" title="收藏常用 Boss">${isFav ? '★' : '☆'}</button>
+        </div>
+        <div class="card-tags">
+          ${it.subtitle ? `<span class="badge badge-dim">${it.subtitle}</span>` : ''}
+          ${it.is_boss ? `<span class="badge badge-cutscene">🎬 ${it.pre_cutscene_rescued ? '已修复初见过场' : '原版初见过场'}</span>` : '<span class="badge badge-dim">剧情/进度节点</span>'}
+        </div>
+        <div class="card-en" title="${it.name_en}">${it.name_en}</div>
+        <div class="card-foot">
+          <button class="${btnClass}" onclick="switchBoss('${it.id}')" ${busy || blocked ? 'disabled' : ''}>${btnText}</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function switchBoss(id) {
+  if (busy) return;
+  busy = true; renderAll();
+  try {
+    const res = await api('/api/switch', { id });
+    appState = res.status;
+    showToast(res.message, 'ok');
+  } catch (e) { showToast('❌ ' + e.message, 'err'); }
+  finally { busy = false; renderAll(); }
+}
+
+async function resetCurrent() {
+  if (busy) return;
+  busy = true; renderAll();
+  try {
+    const res = await api('/api/reset_current', {});
+    appState = res.status;
+    showToast(res.message, 'ok');
+  } catch (e) { showToast('❌ ' + e.message, 'err'); }
+  finally { busy = false; renderAll(); }
+}
+
+async function restoreOriginal() {
+  if (busy) return;
+  if (!confirm('确认一键恢复你的【原版存档】？（当前 Boss 进度会自动留一份滚动备份）')) return;
+  busy = true; renderAll();
+  try {
+    const res = await api('/api/restore_original', {});
+    appState = res.status;
+    showToast(res.message, 'ok');
+  } catch (e) { showToast('❌ ' + e.message, 'err'); }
+  finally { busy = false; renderAll(); }
+}
+
+async function browseDir() {
+  try {
+    const res = await api('/api/browse_dir', {});
+    if (!res.cancelled) {
+      appState = res.status;
+      renderAll();
+      showToast(res.message, 'ok');
+    }
+  } catch (e) { showToast('❌ ' + e.message, 'err'); }
+}
+
+async function onSelectDir() {
+  const dir = document.getElementById('accountSelect').value;
+  try {
+    const res = await api('/api/select_dir', { dir });
+    appState = res.status;
+    renderAll();
+    showToast('已切换目标 Steam 账号存档目录', 'ok');
+  } catch (e) { showToast('❌ ' + e.message, 'err'); }
+}
+
+async function toggleFav(id) {
+  try {
+    const res = await api('/api/favorite', { id });
+    appState.prefs.favorites = res.favorites;
+    renderAll();
+  } catch (e) { showToast('❌ ' + e.message, 'err'); }
+}
+
+async function openDir(which) {
+  try { await api('/api/open_dir', { which }); } catch (e) {}
+}
+
+async function pollStatus() {
+  try {
+    appState = await api('/api/status');
+    if (!busy) renderAll();
+  } catch (e) {}
+}
+
+setInterval(() => { fetch('/api/ping', { method: 'POST', body: '{}' }).catch(() => {}); }, 3500);
+setInterval(pollStatus, 3000);
+pollStatus();
+</script>
+</body>
+</html>
